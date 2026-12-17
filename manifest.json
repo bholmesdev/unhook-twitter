@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Unhook Twitter",
-  "version": "1.0",
+  "version": "1.1",
   "description": "Strip down X.com interface to reduce distractions",
   "icons": {
     "16": "icons/icon16.png",

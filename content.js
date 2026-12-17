@@ -1,5 +1,5 @@
 // Unhook Twitter - Content Script
-// Handles dynamic CSS injection, redirects and title cleanup
+// Handles dynamic CSS injection for hiding feeds, sidebars, and notifications
 
 (function () {
   'use strict';
@@ -7,14 +7,13 @@
   // Configuration - will be updated from storage
   let config = {
     hideNotifications: true,
-    feedHideMode: 'home', // 'none', 'home', 'all'
-    cleanTitle: true
+    feedHideMode: 'home' // 'none', 'home', 'all'
   };
 
   // CSS Rules for different features
   const cssRules = {
     hideNotifications: `
-      /* Hide notification button and badges */
+      /* Hide notification button and badges (legacy + new x-web layout) */
       a[href="/notifications"],
       a[href*="/notifications"],
       a[data-testid="AppTabBar_Notifications_Link"],
@@ -26,7 +25,7 @@
       [role="navigation"] a[href*="/notifications"] {
         display: none !important;
       }
-      
+
       li:has(a[href="/notifications"]),
       li:has(a[href*="/notifications"]),
       li:has(a[data-testid="AppTabBar_Notifications_Link"]),
@@ -35,9 +34,9 @@
       div[role="tab"]:has(a[href="/notifications"]) {
         display: none !important;
       }
-      
+
       [data-testid="notification-badge"],
-      [aria-label*="notification"],
+      nav [aria-label*="notification"],
       .notification-badge,
       .badge[data-count],
       [data-testid="AppTabBar_Notifications_Link"] [data-testid="badge"] {
@@ -46,11 +45,12 @@
     `,
 
     hideFeeds: `
+      /* === Legacy responsive-web layout === */
       /* Hide For You and Following navigation tabs (but not compose toolbar) */
       [aria-label*="Home timeline"] nav[role="navigation"]:not([data-testid="toolBar"] *) {
         display: none !important;
       }
-      
+
       /* Hide home feed timeline */
       /* For some reason, display: none causes performance issues */
       /* the longer the page is open. Likely some JS looking for elements. */
@@ -58,22 +58,44 @@
         height: 0 !important;
         overflow: hidden !important;
       }
-      
+
       /* Hide "new posts" notification badge */
       [aria-label*="New posts are available"] {
         display: none !important;
       }
-      
-      /* Hide sidebar distractions */
-      [data-testid="sidebarColumn"] [data-testid="trend"],
-      [data-testid="sidebarColumn"] [data-testid="UserCell"],
-      [aria-label*="Timeline: Trending now"],
-      [aria-label*="Who to follow"],
-      [data-testid="sidebarColumn"] section[aria-labelledby*="accessible-list"] {
+
+      /* === New x-web layout === */
+      /* Hide For You / Following / topic tabs and manage-timelines button */
+      main:not(:has([data-testid="primaryColumn"])) header [role="tablist"],
+      main:not(:has([data-testid="primaryColumn"])) header button[aria-label="Manage timelines"] {
+        display: none !important;
+      }
+
+      /* Hide timeline feed section while preserving the post composer form */
+      main:not(:has([data-testid="primaryColumn"])) section:not(:has(form)) {
         display: none !important;
       }
     `,
 
+    hideSidebar: `
+      /* === Legacy responsive-web right sidebar (keep Search box) === */
+      [data-testid="sidebarColumn"] [data-testid="trend"],
+      [data-testid="sidebarColumn"] [data-testid="UserCell"],
+      [aria-label*="Timeline: Trending now"],
+      [aria-label*="Who to follow"],
+      [data-testid="sidebarColumn"] aside:not(:has(form[role="search"])),
+      [data-testid="sidebarColumn"] section:not(:has(form[role="search"])),
+      [data-testid="sidebarColumn"] div:has(> div form[role="search"]) > div:not(:has(form[role="search"])):has(h1, h2, h3, [role="heading"], aside, section) {
+        display: none !important;
+      }
+
+      /* === New x-web right sidebar (keep Search box, hide topic/account/news cards) === */
+      aside section:not(:has(form[role="search"])),
+      div:has(> div form[role="search"]) > section,
+      aside div:has(> div form[role="search"]) > div:not(:has(form[role="search"])):has(h1, h2, h3, [role="heading"], aside, section) {
+        display: none !important;
+      }
+    `,
   };
 
   let injectedStyles = new Map();
@@ -88,7 +110,7 @@
         const style = document.createElement('style');
         style.id = styleId;
         style.textContent = cssRules[feature];
-        document.head.appendChild(style);
+        (document.head || document.documentElement).appendChild(style);
         injectedStyles.set(feature, style);
       }
     } else {
@@ -114,18 +136,18 @@
     return 'other';
   }
 
-  // Update feed hiding based on current route and settings
+  // Update feed and sidebar hiding based on current route and settings
   function updateFeedHiding() {
     const currentRoute = getCurrentRoute();
     const { feedHideMode } = config;
 
-    updateCSS('hideFeeds', false);
+    const shouldHideFeeds =
+      (feedHideMode === 'home' && currentRoute === 'home') ||
+      feedHideMode === 'all';
+    const shouldHideSidebar = feedHideMode !== 'none';
 
-    if (feedHideMode === 'home' && currentRoute === 'home') {
-      updateCSS('hideFeeds', true);
-    } else if (feedHideMode === 'all') {
-      updateCSS('hideFeeds', true);
-    }
+    updateCSS('hideFeeds', shouldHideFeeds);
+    updateCSS('hideSidebar', shouldHideSidebar);
   }
 
   // Load settings from storage and apply
@@ -158,71 +180,48 @@
     }
   });
 
-
-  // Clean page title to remove notification count
-  function cleanPageTitle() {
-    const title = document.title;
-
-    // Remove notification count pattern like "(12) Home / X" -> "Home / X"
-    const cleanedTitle = title.replace(/^\(\d+\)\s*/, '');
-
-    if (title !== cleanedTitle) {
-      document.title = cleanedTitle;
-    }
-  }
-
-  // Observer specifically for title changes
-  const titleObserver = new MutationObserver(function (mutations) {
-    mutations.forEach(function (mutation) {
-      if (mutation.type === 'childList' && mutation.target.nodeName === 'TITLE') {
-        if (config.cleanTitle) {
-          cleanPageTitle();
-        }
-        // Check for route changes when title changes
-        checkForRouteChange();
-      }
-    });
-  });
-
-  function observeTitle() {
-    const titleElement = document.querySelector('title');
-    if (titleElement) {
-      // Only observe the title element itself, not the entire head
-      titleObserver.observe(titleElement, {
-        childList: true,
-        characterData: true
-      });
-    } else {
-      // If no title exists, retry after a short delay
-      setTimeout(observeTitle, 100);
-    }
-  }
-
-  // Route change detection tied to title changes
+  // Track SPA route changes without observing <title> (which causes a loop on x-web)
   let currentPath = window.location.pathname;
-  let routeCheckTimeout = null;
 
-  function checkForRouteChange() {
-    // Throttle route checks to avoid excessive calls
-    if (routeCheckTimeout) return;
+  function handleRouteChange() {
+    if (window.location.pathname !== currentPath) {
+      currentPath = window.location.pathname;
+      updateFeedHiding();
+    }
+  }
 
-    routeCheckTimeout = setTimeout(() => {
-      if (window.location.pathname !== currentPath) {
-        currentPath = window.location.pathname;
-        updateFeedHiding();
-      }
-      routeCheckTimeout = null;
-    }, 100);
+  function observeRouteChanges() {
+    if (window.navigation && typeof window.navigation.addEventListener === 'function') {
+      window.navigation.addEventListener('currententrychange', handleRouteChange);
+      window.navigation.addEventListener('navigatesuccess', handleRouteChange);
+    }
+
+    window.addEventListener('popstate', handleRouteChange);
+
+    // Fallback for pushState/replaceState if Navigation API isn't triggered
+    const origPushState = history.pushState;
+    const origReplaceState = history.replaceState;
+    history.pushState = function () {
+      const result = origPushState.apply(this, arguments);
+      handleRouteChange();
+      return result;
+    };
+    history.replaceState = function () {
+      const result = origReplaceState.apply(this, arguments);
+      handleRouteChange();
+      return result;
+    };
   }
 
   // Initialize when DOM is ready
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () {
-      loadSettings();
-      observeTitle();
-    });
-  } else {
+  function init() {
     loadSettings();
-    observeTitle();
+    observeRouteChanges();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
   }
 })();
