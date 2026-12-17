@@ -4,14 +4,17 @@ document.addEventListener('DOMContentLoaded', function() {
   // Get elements
   const hideNotificationsToggle = document.getElementById('hideNotifications');
   const hideFeedDropdown = document.getElementById('hideFeedDropdown');
+  const quickAccountSwitcherToggle = document.getElementById('quickAccountSwitcher');
 
   // Load saved settings
   chrome.storage.sync.get({
     hideNotifications: true,
-    feedHideMode: 'home' // 'none', 'home', 'all'
+    feedHideMode: 'home', // 'none', 'home', 'all'
+    quickAccountSwitcher: true
   }, function(items) {
     hideNotificationsToggle.checked = items.hideNotifications;
     hideFeedDropdown.value = items.feedHideMode;
+    quickAccountSwitcherToggle.checked = items.quickAccountSwitcher;
   });
 
   // Save settings when toggles change
@@ -27,6 +30,12 @@ document.addEventListener('DOMContentLoaded', function() {
     updateCSS();
   });
 
+  quickAccountSwitcherToggle.addEventListener('change', function() {
+    const settings = { quickAccountSwitcher: this.checked };
+    chrome.storage.sync.set(settings);
+    updateCSS();
+  });
+
 
   // Update CSS injection based on settings
   function updateCSS() {
@@ -36,7 +45,8 @@ document.addEventListener('DOMContentLoaded', function() {
           action: 'updateCSS',
           settings: {
             hideNotifications: hideNotificationsToggle.checked,
-            feedHideMode: hideFeedDropdown.value
+            feedHideMode: hideFeedDropdown.value,
+            quickAccountSwitcher: quickAccountSwitcherToggle.checked
           }
         });
       }

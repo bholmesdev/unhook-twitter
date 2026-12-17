@@ -4,99 +4,107 @@
 <head>
   <meta charset="utf-8">
   <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f7f8fa;
+      --border: #e6e8ec;
+      --text: #0f1419;
+      --muted: #65727e;
+      --accent: #1d9bf0;
+      --accent-fg: #ffffff;
+      --track-off: #cfd5dc;
+      --select-bg: #ffffff;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111317;
+        --surface: #181b20;
+        --border: #272b33;
+        --text: #f3f4f6;
+        --muted: #8b949e;
+        --accent: #1d9bf0;
+        --accent-fg: #ffffff;
+        --track-off: #353b45;
+        --select-bg: #1f232a;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
     body {
-      width: 300px;
-      padding: 20px;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #ffffff;
+      width: 316px;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
     }
 
     .header {
-      text-align: center;
-      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding: 0 2px;
     }
 
     .title {
-      font-size: 18px;
-      font-weight: bold;
-      color: #1da1f2;
-      margin-bottom: 5px;
+      font-size: 15px;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+      color: var(--text);
     }
 
-    .feature {
-      margin: 10px 0;
-      padding: 10px;
-      background: #f7f9fa;
-      border-radius: 8px;
-      border-left: 3px solid #1da1f2;
-    }
-
-    .feature-title {
-      font-weight: bold;
-      color: #14171a;
-      margin-bottom: 5px;
-    }
-
-    .feature-desc {
-      font-size: 12px;
-      color: #657786;
-    }
-
-    .status {
-      text-align: center;
-      margin-top: 20px;
-      padding: 10px;
-      background: #e8f5e8;
-      border-radius: 8px;
-      color: #1d7324;
-      font-size: 14px;
-    }
-
-    .footer {
-      text-align: center;
-      margin-top: 15px;
-      font-size: 11px;
-      color: #657786;
-    }
-
-    /* Toggle switch styles */
     .toggle-group {
-      margin: 20px 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
     }
 
     .toggle-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin: 15px 0;
-      padding: 12px;
-      background: #f7f9fa;
-      border-radius: 8px;
-      border-left: 3px solid #1da1f2;
+      gap: 12px;
+      padding: 12px 14px;
+    }
+
+    .toggle-item + .toggle-item {
+      border-top: 1px solid var(--border);
     }
 
     .toggle-info {
       flex: 1;
+      min-width: 0;
     }
 
     .toggle-title {
-      font-weight: bold;
-      color: #14171a;
-      margin-bottom: 3px;
-      font-size: 14px;
+      font-weight: 580;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.3;
     }
 
     .toggle-desc {
-      font-size: 11px;
-      color: #657786;
+      margin-top: 2px;
+      font-size: 11.5px;
+      line-height: 1.35;
+      color: var(--muted);
     }
 
+    /* Toggle switch */
     .toggle-switch {
       position: relative;
       display: inline-block;
-      width: 44px;
-      height: 24px;
-      margin-left: 10px;
+      width: 38px;
+      height: 22px;
+      flex-shrink: 0;
     }
 
     .toggle-switch input {
@@ -108,56 +116,66 @@
     .slider {
       position: absolute;
       cursor: pointer;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background-color: #ccc;
-      transition: .4s;
-      border-radius: 24px;
+      inset: 0;
+      background-color: var(--track-off);
+      transition: background-color 0.18s ease;
+      border-radius: 999px;
     }
 
     .slider:before {
       position: absolute;
       content: "";
-      height: 18px;
-      width: 18px;
+      height: 16px;
+      width: 16px;
       left: 3px;
-      bottom: 3px;
-      background-color: white;
-      transition: .4s;
+      top: 3px;
+      background-color: #ffffff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+      transition: transform 0.18s ease;
       border-radius: 50%;
     }
 
-    input:checked+.slider {
-      background-color: #1da1f2;
+    input:checked + .slider {
+      background-color: var(--accent);
     }
 
-    input:checked+.slider:before {
-      transform: translateX(20px);
+    input:checked + .slider:before {
+      transform: translateX(16px);
+      background-color: var(--accent-fg);
     }
 
-    /* Dropdown styles */
+    input:focus-visible + .slider {
+      outline: 2px solid #1d9bf0;
+      outline-offset: 2px;
+    }
+
+    /* Dropdown */
     .dropdown-select {
-      margin-left: 10px;
-      padding: 6px 12px;
-      border: 1px solid #ccc;
-      border-radius: 6px;
-      background-color: white;
-      color: #14171a;
+      appearance: none;
+      -webkit-appearance: none;
+      flex-shrink: 0;
+      padding: 6px 26px 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background-color: var(--select-bg);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2365727e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      color: var(--text);
+      font-family: inherit;
       font-size: 12px;
+      font-weight: 500;
       cursor: pointer;
-      min-width: 100px;
+      transition: border-color 0.15s ease;
+    }
+
+    .dropdown-select:hover {
+      border-color: var(--muted);
     }
 
     .dropdown-select:focus {
       outline: none;
-      border-color: #1da1f2;
-      box-shadow: 0 0 0 2px rgba(29, 161, 242, 0.2);
-    }
-
-    .dropdown-select option {
-      padding: 6px;
+      border-color: #1d9bf0;
     }
   </style>
 </head>
@@ -170,20 +188,20 @@
   <div class="toggle-group">
     <div class="toggle-item">
       <div class="toggle-info">
-        <div class="toggle-title">📝 Hide Feed</div>
-        <div class="toggle-desc">Choose which feeds to hide</div>
+        <div class="toggle-title">Hide feed &amp; sidebar</div>
+        <div class="toggle-desc">Block timelines and suggested cards</div>
       </div>
       <select class="dropdown-select" id="hideFeedDropdown">
         <option value="none">None</option>
-        <option value="home">Home feeds</option>
-        <option value="all">All feeds</option>
+        <option value="home">Home</option>
+        <option value="all">All</option>
       </select>
     </div>
 
     <div class="toggle-item">
       <div class="toggle-info">
-        <div class="toggle-title">🔕 Hide Notifications</div>
-        <div class="toggle-desc">Remove notification button from sidebar</div>
+        <div class="toggle-title">Hide notifications</div>
+        <div class="toggle-desc">Remove notifications link and badges</div>
       </div>
       <label class="toggle-switch">
         <input type="checkbox" id="hideNotifications" checked>
@@ -191,11 +209,16 @@
       </label>
     </div>
 
-
-  </div>
-
-  <div class="footer">
-    Refresh the page if changes don't appear immediately
+    <div class="toggle-item">
+      <div class="toggle-info">
+        <div class="toggle-title">Quick account switcher</div>
+        <div class="toggle-desc">Profile charms with 1-click delegates</div>
+      </div>
+      <label class="toggle-switch">
+        <input type="checkbox" id="quickAccountSwitcher" checked>
+        <span class="slider"></span>
+      </label>
+    </div>
   </div>
 
   <script src="popup.js"></script>
